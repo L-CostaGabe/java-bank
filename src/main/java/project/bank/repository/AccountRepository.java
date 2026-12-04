@@ -19,7 +19,7 @@ public class AccountRepository {
 
 
     public AccountWallet create(final List<String> pix, final long initialFunds) {
-        if (accounts.isEmpty()) {
+        if (!accounts.isEmpty()) {
             var pixInUse = accounts.stream().flatMap(a -> a.getPix().stream()).toList();
             for (String p : pix) {
                 if (pixInUse.contains(p)) {
