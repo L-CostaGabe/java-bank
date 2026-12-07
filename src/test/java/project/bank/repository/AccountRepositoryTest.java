@@ -61,4 +61,59 @@ class AccountRepositoryTest {
         assertThrows(PixInUseException.class,
                 () -> repository.create(List.of("c@x.com", "b@x.com"), 200L));
     }
+
+    @Test
+    void shouldCreateAccountWithZeroInitialFunds() {
+        var account = repository.create(List.of("zero@example.com"), 0L);
+
+        assertNotNull(account);
+        assertEquals(0L, account.getFunds());
+        assertEquals(1, repository.list().size());
+    }
+
+    @Test
+    void shouldThrowIllegalArgumentExceptionWhenCreatingAccountWithNegativeInitialFunds() {
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.create(List.of("neg@example.com"), -1L));
+
+        assertEquals(0, repository.list().size());
+    }
+
+    @Test
+    void shouldRejectDepositWithZeroOrNegativeAmountAndPreserveBalance() {
+        var account = repository.create(List.of("dep@example.com"), 100L);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.deposit("dep@example.com", 0L));
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.deposit("dep@example.com", -50L));
+
+        assertEquals(100L, account.getFunds());
+    }
+
+    @Test
+    void shouldRejectWithdrawWithZeroOrNegativeAmountAndPreserveBalance() {
+        var account = repository.create(List.of("wd@example.com"), 100L);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.withdraw("wd@example.com", 0L));
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.withdraw("wd@example.com", -50L));
+
+        assertEquals(100L, account.getFunds());
+    }
+
+    @Test
+    void shouldRejectTransferWithZeroOrNegativeAmountAndPreserveBalances() {
+        var source = repository.create(List.of("src@example.com"), 200L);
+        var target = repository.create(List.of("dst@example.com"), 50L);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.transferMoney("src@example.com", "dst@example.com", 0L));
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.transferMoney("src@example.com", "dst@example.com", -25L));
+
+        assertEquals(200L, source.getFunds());
+        assertEquals(50L, target.getFunds());
+    }
 }
