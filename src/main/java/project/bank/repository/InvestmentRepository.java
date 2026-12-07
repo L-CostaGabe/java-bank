@@ -41,6 +41,7 @@ public class InvestmentRepository {
 
     public InvestmentWallet deposit(final String pix, final long funds) {
         var wallet = findWalletByAccountPix(pix);
+        checkFundsForTransaction(wallet.getAccount(), funds);
         wallet.addMoney(wallet.getAccount().reduceMoney(funds), wallet.getService(), "Aplicação de investimento");
         return wallet;
     }
