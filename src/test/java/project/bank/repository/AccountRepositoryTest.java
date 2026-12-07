@@ -45,4 +45,20 @@ class AccountRepositoryTest {
         assertThrows(AccountNotFoundException.class,
                 () -> repository.findByPix("missing@example.com"));
     }
+
+    @Test
+    void shouldCreateSecondAccountWithDifferentPix() {
+        repository.create(List.of("first@example.com"), 100L);
+        repository.create(List.of("second@example.com"), 200L);
+
+        assertEquals(2, repository.list().size());
+    }
+
+    @Test
+    void shouldThrowPixInUseExceptionWhenOnlyOneOfSeveralPixIsRepeated() {
+        repository.create(List.of("a@x.com", "b@x.com"), 100L);
+
+        assertThrows(PixInUseException.class,
+                () -> repository.create(List.of("c@x.com", "b@x.com"), 200L));
+    }
 }
