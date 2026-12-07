@@ -23,6 +23,18 @@ public class CommonsRepository {
         }
     }
 
+    public static void checkPositiveAmount(final long amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("O valor da transação deve ser maior que zero.");
+        }
+    }
+
+    public static void checkNonNegative(final long value, final String message) {
+        if (value < 0) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
     public static List<Money> generateMoney(final UUID transactionId, final long funds, String description) {
         var history = new MoneyAudit(transactionId, ACCOUNT,description,OffsetDateTime.now());
         return Stream.generate(() -> new Money(history))

@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static project.bank.repository.CommonsRepository.checkFundsForTransaction;
+import static project.bank.repository.CommonsRepository.checkNonNegative;
+import static project.bank.repository.CommonsRepository.checkPositiveAmount;
 
 public class InvestmentRepository {
 
@@ -19,6 +21,8 @@ public class InvestmentRepository {
     private final List<InvestmentWallet> wallets = new ArrayList<>();
 
     public Investment create(final long tax, final long initialFunds) {
+        checkNonNegative(tax, "A taxa do investimento não pode ser negativa.");
+        checkNonNegative(initialFunds, "O aporte inicial do investimento não pode ser negativo.");
         this.nextId++;
         var investment = new Investment(this.nextId, tax, initialFunds);
         investments.add(investment);
@@ -40,12 +44,15 @@ public class InvestmentRepository {
     }
 
     public InvestmentWallet deposit(final String pix, final long funds) {
+        checkPositiveAmount(funds);
         var wallet = findWalletByAccountPix(pix);
+        checkFundsForTransaction(wallet.getAccount(), funds);
         wallet.addMoney(wallet.getAccount().reduceMoney(funds), wallet.getService(), "Aplicação de investimento");
         return wallet;
     }
 
     public InvestmentWallet withdraw(final String pix, final long funds) {
+        checkPositiveAmount(funds);
         var wallet = findWalletByAccountPix(pix);
         checkFundsForTransaction(wallet, funds);
         wallet.getAccount().addMoney(wallet

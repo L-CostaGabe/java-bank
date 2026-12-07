@@ -1,7 +1,11 @@
 package project.bank;
 
 import project.bank.exception.AccountNotFoundException;
+import project.bank.exception.AccountWithInvestmentException;
+import project.bank.exception.InvestimentNotFoundException;
 import project.bank.exception.NoFundsNotFoundException;
+import project.bank.exception.PixInUseException;
+import project.bank.exception.WalletNotFoundException;
 import project.bank.repository.AccountRepository;
 import project.bank.repository.InvestmentRepository;
 
@@ -111,36 +115,70 @@ public class Main {
         return value;
     }
 
+    private static long getLongInput(Scanner scanner) {
+        if (!scanner.hasNextLong()) {
+            scanner.nextLine(); // Limpa a entrada inválida
+            throw new InputMismatchException();
+        }
+        long value = scanner.nextLong();
+        scanner.nextLine(); // Consome a nova linha pendente
+        return value;
+    }
+
     private static void createAccount(Scanner scanner) {
         System.out.print("Digite as chaves pix (separadas ';'): ");
         var pixInput = Arrays.stream(scanner.nextLine().split(";")).toList();
-        System.out.print("Digite o valor inicial do depósito: ");
-        var amount = scanner.nextLong();
-        scanner.nextLine();
-        var wallet = accountRepository.create(pixInput, amount);
-        System.out.println("Conta criada com sucesso: " + wallet);
+        try {
+            System.out.print("Digite o valor inicial do depósito: ");
+            var amount = getLongInput(scanner);
+            if (amount < 0) {
+                System.out.println("ERRO: O valor inicial do depósito não pode ser negativo.");
+                return;
+            }
+            var wallet = accountRepository.create(pixInput, amount);
+            System.out.println("Conta criada com sucesso: " + wallet);
+        } catch (InputMismatchException ex) {
+            System.out.println("ERRO: Entrada inválida. Por favor, digite um número inteiro válido.");
+        } catch (PixInUseException ex) {
+            System.out.println("ERRO: " + ex.getMessage());
+        }
     }
 
     private static void createInvestment(Scanner scanner) {
-        System.out.print("Digite a taxa do investimento (somente o número inteiro): ");
-        var tax = scanner.nextInt();
-        scanner.nextLine();
-        System.out.print("Digite o valor inicial do depósito: ");
-        var initialFunds = scanner.nextLong();
-        scanner.nextLine();
-        var investment = investmentRepository.create(tax, initialFunds);
-        System.out.println("Investimento criado com sucesso: " + investment);
+        try {
+            System.out.print("Digite a taxa do investimento (somente o número inteiro): ");
+            var tax = getIntInput(scanner);
+            if (tax < 0) {
+                System.out.println("ERRO: A taxa do investimento não pode ser negativa.");
+                return;
+            }
+            System.out.print("Digite o valor inicial do depósito: ");
+            var initialFunds = getLongInput(scanner);
+            if (initialFunds < 0) {
+                System.out.println("ERRO: O valor inicial do depósito não pode ser negativo.");
+                return;
+            }
+            var investment = investmentRepository.create(tax, initialFunds);
+            System.out.println("Investimento criado com sucesso: " + investment);
+        } catch (InputMismatchException ex) {
+            System.out.println("ERRO: Entrada inválida. Por favor, digite um número inteiro válido.");
+        }
     }
 
     private static void withdraw(Scanner scanner) {
         System.out.print("Digite a chave pix da conta: ");
         var pix = scanner.nextLine();
-        System.out.print("Digite o valor do saque: ");
-        var amount = scanner.nextLong();
-        scanner.nextLine();
         try {
+            System.out.print("Digite o valor do saque: ");
+            var amount = getLongInput(scanner);
+            if (amount < 0) {
+                System.out.println("ERRO: O valor do saque não pode ser negativo.");
+                return;
+            }
             accountRepository.withdraw(pix, amount);
             System.out.println("Saque de R$" + amount + " realizado com sucesso.");
+        } catch (InputMismatchException ex) {
+            System.out.println("ERRO: Entrada inválida. Por favor, digite um número inteiro válido.");
         } catch (NoFundsNotFoundException | AccountNotFoundException ex) {
             System.out.println("ERRO: " + ex.getMessage());
         }
@@ -149,12 +187,17 @@ public class Main {
     private static void deposit(Scanner scanner) {
         System.out.print("Digite a chave pix da conta: ");
         var pix = scanner.nextLine();
-        System.out.print("Digite o valor do depósito: ");
-        var amount = scanner.nextLong();
-        scanner.nextLine();
         try {
+            System.out.print("Digite o valor do depósito: ");
+            var amount = getLongInput(scanner);
+            if (amount < 0) {
+                System.out.println("ERRO: O valor do depósito não pode ser negativo.");
+                return;
+            }
             accountRepository.deposit(pix, amount);
             System.out.println("Depósito de R$" + amount + " realizado com sucesso.");
+        } catch (InputMismatchException ex) {
+            System.out.println("ERRO: Entrada inválida. Por favor, digite um número inteiro válido.");
         } catch (AccountNotFoundException ex) {
             System.out.println("ERRO: " + ex.getMessage());
         }
@@ -165,13 +208,18 @@ public class Main {
         var source = scanner.nextLine();
         System.out.print("Digite a chave pix da conta de destino: ");
         var target = scanner.nextLine();
-        System.out.print("Digite o valor da transferência: ");
-        var amount = scanner.nextLong();
-        scanner.nextLine();
         try {
+            System.out.print("Digite o valor da transferência: ");
+            var amount = getLongInput(scanner);
+            if (amount < 0) {
+                System.out.println("ERRO: O valor da transferência não pode ser negativo.");
+                return;
+            }
             accountRepository.transferMoney(source, target, amount);
             System.out.println("Transferência de R$" + amount + " realizada com sucesso.");
-        } catch (AccountNotFoundException ex) {
+        } catch (InputMismatchException ex) {
+            System.out.println("ERRO: Entrada inválida. Por favor, digite um número inteiro válido.");
+        } catch (AccountNotFoundException | NoFundsNotFoundException ex) {
             System.out.println("ERRO: " + ex.getMessage());
         }
     }
@@ -179,24 +227,35 @@ public class Main {
     private static void createWalletInvestment(Scanner scanner) {
         System.out.print("Informe a chave pix da conta: ");
         var pix = scanner.nextLine();
-        var account = accountRepository.findByPix(pix);
-        System.out.print("Informe o ID do investimento: ");
-        var investmentId = scanner.nextInt();
-        scanner.nextLine();
-        var investmentWallet = investmentRepository.initInvestment(account, investmentId);
-        System.out.println("Carteira de investimento criada: " + investmentWallet);
+        try {
+            var account = accountRepository.findByPix(pix);
+            System.out.print("Informe o ID do investimento: ");
+            var investmentId = getIntInput(scanner);
+            var investmentWallet = investmentRepository.initInvestment(account, investmentId);
+            System.out.println("Carteira de investimento criada: " + investmentWallet);
+        } catch (InputMismatchException ex) {
+            System.out.println("ERRO: Entrada inválida. Por favor, digite um número inteiro válido.");
+        } catch (AccountNotFoundException | AccountWithInvestmentException |
+                 InvestimentNotFoundException | NoFundsNotFoundException ex) {
+            System.out.println("ERRO: " + ex.getMessage());
+        }
     }
 
     private static void incInvestment(Scanner scanner) {
         System.out.print("Digite a chave pix da conta para investimento: ");
         var pix = scanner.nextLine();
-        System.out.print("Digite o valor investido (aporte): ");
-        var amount = scanner.nextLong();
-        scanner.nextLine();
         try {
+            System.out.print("Digite o valor investido (aporte): ");
+            var amount = getLongInput(scanner);
+            if (amount < 0) {
+                System.out.println("ERRO: O valor do aporte não pode ser negativo.");
+                return;
+            }
             investmentRepository.deposit(pix, amount);
             System.out.println("Aporte de R$" + amount + " realizado com sucesso.");
-        } catch (AccountNotFoundException ex) {
+        } catch (InputMismatchException ex) {
+            System.out.println("ERRO: Entrada inválida. Por favor, digite um número inteiro válido.");
+        } catch (WalletNotFoundException | NoFundsNotFoundException ex) {
             System.out.println("ERRO: " + ex.getMessage());
         }
     }
@@ -204,13 +263,18 @@ public class Main {
     private static void rescueInvestment(Scanner scanner) {
         System.out.print("Digite a chave pix da conta para resgate do investimento: ");
         var pix = scanner.nextLine();
-        System.out.print("Digite o valor do resgate: ");
-        var amount = scanner.nextLong();
-        scanner.nextLine();
         try {
+            System.out.print("Digite o valor do resgate: ");
+            var amount = getLongInput(scanner);
+            if (amount < 0) {
+                System.out.println("ERRO: O valor do resgate não pode ser negativo.");
+                return;
+            }
             investmentRepository.withdraw(pix, amount);
             System.out.println("Resgate de R$" + amount + " realizado com sucesso.");
-        } catch (NoFundsNotFoundException | AccountNotFoundException ex) {
+        } catch (InputMismatchException ex) {
+            System.out.println("ERRO: Entrada inválida. Por favor, digite um número inteiro válido.");
+        } catch (NoFundsNotFoundException | WalletNotFoundException ex) {
             System.out.println("ERRO: " + ex.getMessage());
         }
     }
